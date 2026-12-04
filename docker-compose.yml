@@ -1,0 +1,56 @@
+services:
+  #Flask Application
+  web:
+    build: .
+    container-name: flask-app
+    ports: 
+    - 5000:5000
+
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: studentdb
+
+    depends_on:
+      db:
+        condition: service_healthy
+        
+    networks:
+      - student-network
+
+    restart: unless-stopped
+
+  #MySQL Database
+  db:
+    image: mysql:8.0
+    container: mysql-db
+
+    environment: 
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: studentdb
+
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    networks:
+      - student-network
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    restart: unless-stopped
+
+#Docker Network
+networks:
+  student-network:
+    driver: bridge
+
+#Persistent Storage
+volumes:
+  mysql-data:
+    driver: local    
